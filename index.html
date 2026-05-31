@@ -1,26 +1,367 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hello World with Typescript</title>
-  </head>
-  <body class="min-h-screen bg-slate-100 text-slate-900">
-    <main class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-6">
-      <h1 class="text-4xl font-bold tracking-tight">Hello World with Typescript</h1>
+    <title>Cinema Seat Manager</title>
 
-      <section class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <img
-          src="/rigo-baby.jpg"
-          alt="Hello Rigo"
-          class="h-64 w-full bg-slate-50 object-contain p-2"
-        />
-        <div class="p-5">
-          <h2 class="text-xl font-semibold text-slate-900">Hello Rigo</h2>
-          <p id="app" class="mt-2 text-sm text-slate-600"></p>
+    <!-- Tailwind CSS por CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tipografia expresiva para evitar apariencia generica -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        color-scheme: light;
+      }
+
+      body {
+        font-family: "Space Grotesk", sans-serif;
+        background:
+          radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.14), transparent 35%),
+          radial-gradient(circle at 90% 20%, rgba(251, 191, 36, 0.2), transparent 30%),
+          linear-gradient(180deg, #f8fafc, #e2e8f0);
+      }
+
+      .seat-transition {
+        transition:
+          transform 180ms ease,
+          box-shadow 180ms ease,
+          background-color 180ms ease;
+      }
+
+      .seat-transition:hover {
+        transform: translateY(-2px);
+      }
+
+      .screen-glow {
+        box-shadow:
+          0 0 60px rgba(56, 189, 248, 0.3),
+          inset 0 -12px 20px rgba(255, 255, 255, 0.4);
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen text-slate-900">
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <section class="rounded-3xl border border-slate-200/80 bg-white/85 p-6 shadow-2xl shadow-slate-300/40 backdrop-blur sm:p-8">
+        <header class="mb-8 text-center">
+          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-teal-700">Sistema de reservas</p>
+          <h1 class="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Cinema Seat Manager</h1>
+          <p class="mt-2 text-sm text-slate-600">
+            Lógica basada en matriz numérica bidimensional: 0 = libre, 1 = ocupado.
+          </p>
+        </header>
+
+        <!-- Pantalla del cine -->
+        <div class="mx-auto mb-8 w-full max-w-4xl">
+          <div class="screen-glow rounded-t-[2rem] border border-cyan-200 bg-gradient-to-r from-cyan-100 via-sky-100 to-cyan-100 py-4 text-center text-sm font-bold tracking-[0.25em] text-cyan-900">
+            PANTALLA
+          </div>
         </div>
+
+        <section class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-6">
+            <div id="mapa-sala" class="mx-auto w-full max-w-4xl"></div>
+          </div>
+
+          <aside class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 class="text-lg font-bold text-slate-900">Panel de información</h2>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p class="text-xs uppercase tracking-wide text-slate-500">Total asientos</p>
+                <p id="total-asientos" class="mt-1 text-2xl font-bold text-slate-900">80</p>
+              </div>
+              <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <p class="text-xs uppercase tracking-wide text-emerald-700">Disponibles</p>
+                <p id="asientos-disponibles" class="mt-1 text-2xl font-bold text-emerald-700">80</p>
+              </div>
+              <div class="rounded-xl border border-rose-200 bg-rose-50 p-4">
+                <p class="text-xs uppercase tracking-wide text-rose-700">Ocupados</p>
+                <p id="asientos-ocupados" class="mt-1 text-2xl font-bold text-rose-700">0</p>
+              </div>
+            </div>
+
+            <button
+              id="buscar-contiguos"
+              type="button"
+              class="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-amber-950 shadow-lg shadow-amber-200 seat-transition hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            >
+              Buscar 2 asientos contiguos
+            </button>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+              <p class="mb-2 font-semibold text-slate-700">Leyenda</p>
+              <ul class="space-y-2">
+                <li class="flex items-center gap-2">
+                  <span class="h-4 w-4 rounded bg-emerald-500"></span>
+                  <span>Verde = Libre</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="h-4 w-4 rounded bg-rose-500"></span>
+                  <span>Rojo = Ocupado</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="h-4 w-4 rounded bg-amber-400"></span>
+                  <span>Amarillo = Asientos contiguos encontrados</span>
+                </li>
+              </ul>
+            </div>
+
+            <div id="mensaje" class="min-h-14 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              Selecciona un asiento para reservar.
+            </div>
+          </aside>
+        </section>
       </section>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+
+    <script>
+      // ==========================================================
+      // LOGICA DE NEGOCIO (misma base que tu TypeScript)
+      // 0 = libre, 1 = ocupado
+      // ==========================================================
+
+      const FILAS = 8;
+      const COLUMNAS = 10;
+
+      // Matriz bidimensional numerica: unica fuente de verdad de asientos.
+      function crearSala() {
+        const sala = [];
+
+        for (let fila = 0; fila < FILAS; fila++) {
+          const filaAsientos = [];
+
+          for (let columna = 0; columna < COLUMNAS; columna++) {
+            filaAsientos.push(0);
+          }
+
+          sala.push(filaAsientos);
+        }
+
+        return sala;
+      }
+
+      function esPosicionValida(fila, columna) {
+        if (fila < 1 || fila > FILAS) {
+          return false;
+        }
+
+        if (columna < 1 || columna > COLUMNAS) {
+          return false;
+        }
+
+        return true;
+      }
+
+      function reservarAsiento(sala, fila, columna) {
+        if (!esPosicionValida(fila, columna)) {
+          return "Error: la posicion indicada no existe en la sala.";
+        }
+
+        const filaIndice = fila - 1;
+        const columnaIndice = columna - 1;
+
+        if (sala[filaIndice][columnaIndice] === 1) {
+          return "Error: el asiento ya esta ocupado y no disponible.";
+        }
+
+        sala[filaIndice][columnaIndice] = 1;
+        return "Reserva exitosa: fila " + fila + ", columna " + columna + ".";
+      }
+
+      function contarAsientos(sala) {
+        let ocupados = 0;
+        let disponibles = 0;
+
+        for (let fila = 0; fila < FILAS; fila++) {
+          for (let columna = 0; columna < COLUMNAS; columna++) {
+            if (sala[fila][columna] === 1) {
+              ocupados++;
+            } else {
+              disponibles++;
+            }
+          }
+        }
+
+        return [ocupados, disponibles];
+      }
+
+      // Devuelve un arreglo simple con 4 numeros:
+      // [filaHumana, columna1Humana, filaHumana, columna2Humana]
+      // o null si no existe.
+      function buscarAsientosContiguos(sala) {
+        for (let fila = 0; fila < FILAS; fila++) {
+          for (let columna = 0; columna < COLUMNAS - 1; columna++) {
+            if (sala[fila][columna] === 0 && sala[fila][columna + 1] === 0) {
+              return [fila + 1, columna + 1, fila + 1, columna + 2];
+            }
+          }
+        }
+
+        return null;
+      }
+
+      // ==========================================================
+      // INTERFAZ
+      // ==========================================================
+
+      const sala = crearSala();
+      const asientosResaltados = [];
+
+      const mapaSala = document.getElementById("mapa-sala");
+      const totalAsientosEl = document.getElementById("total-asientos");
+      const asientosDisponiblesEl = document.getElementById("asientos-disponibles");
+      const asientosOcupadosEl = document.getElementById("asientos-ocupados");
+      const mensajeEl = document.getElementById("mensaje");
+      const botonBuscarContiguos = document.getElementById("buscar-contiguos");
+
+      function limpiarResaltado() {
+        while (asientosResaltados.length > 0) {
+          asientosResaltados.pop();
+        }
+      }
+
+      function asientoEstaResaltado(filaIndice, columnaIndice) {
+        for (let i = 0; i < asientosResaltados.length; i++) {
+          const par = asientosResaltados[i];
+
+          if (par[0] === filaIndice && par[1] === columnaIndice) {
+            return true;
+          }
+        }
+
+        return false;
+      }
+
+      function actualizarPanel() {
+        const conteo = contarAsientos(sala);
+        const ocupados = conteo[0];
+        const disponibles = conteo[1];
+
+        totalAsientosEl.textContent = String(FILAS * COLUMNAS);
+        asientosDisponiblesEl.textContent = String(disponibles);
+        asientosOcupadosEl.textContent = String(ocupados);
+      }
+
+      function renderizarSala() {
+        mapaSala.innerHTML = "";
+
+        // Encabezado de columnas
+        const encabezado = document.createElement("div");
+        encabezado.className = "mb-3 grid grid-cols-[44px_repeat(10,minmax(0,1fr))] gap-2";
+
+        const esquina = document.createElement("div");
+        esquina.className = "text-center text-xs font-bold text-slate-500";
+        esquina.textContent = "";
+        encabezado.appendChild(esquina);
+
+        for (let columna = 0; columna < COLUMNAS; columna++) {
+          const etiquetaColumna = document.createElement("div");
+          etiquetaColumna.className = "text-center text-xs font-bold text-slate-600";
+          etiquetaColumna.textContent = "C" + (columna + 1);
+          encabezado.appendChild(etiquetaColumna);
+        }
+
+        mapaSala.appendChild(encabezado);
+
+        // Filas con asientos
+        for (let fila = 0; fila < FILAS; fila++) {
+          const filaContenedor = document.createElement("div");
+          filaContenedor.className = "mb-2 grid grid-cols-[44px_repeat(10,minmax(0,1fr))] gap-2";
+
+          const etiquetaFila = document.createElement("div");
+          etiquetaFila.className = "flex items-center justify-center rounded-lg bg-slate-200 text-xs font-bold text-slate-700";
+          etiquetaFila.textContent = "F" + String(fila + 1).padStart(2, "0");
+          filaContenedor.appendChild(etiquetaFila);
+
+          for (let columna = 0; columna < COLUMNAS; columna++) {
+            const botonAsiento = document.createElement("button");
+            botonAsiento.type = "button";
+            botonAsiento.className =
+              "seat-transition rounded-lg px-2 py-2 text-[11px] font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-1";
+
+            const estaOcupado = sala[fila][columna] === 1;
+            const estaResaltado = asientoEstaResaltado(fila, columna);
+
+            if (estaResaltado) {
+              botonAsiento.className += " bg-amber-400 text-amber-950 focus:ring-amber-500";
+            } else if (estaOcupado) {
+              botonAsiento.className += " bg-rose-500 focus:ring-rose-500";
+            } else {
+              botonAsiento.className += " bg-emerald-500 focus:ring-emerald-500";
+            }
+
+            botonAsiento.textContent = "F" + (fila + 1) + "-C" + (columna + 1);
+
+            botonAsiento.addEventListener("click", function () {
+              limpiarResaltado();
+
+              const resultado = reservarAsiento(sala, fila + 1, columna + 1);
+
+              if (resultado.indexOf("Reserva exitosa") === 0) {
+                mensajeEl.className =
+                  "min-h-14 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800";
+              } else {
+                mensajeEl.className =
+                  "min-h-14 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800";
+              }
+
+              mensajeEl.textContent = resultado;
+              actualizarPanel();
+              renderizarSala();
+            });
+
+            filaContenedor.appendChild(botonAsiento);
+          }
+
+          mapaSala.appendChild(filaContenedor);
+        }
+      }
+
+      botonBuscarContiguos.addEventListener("click", function () {
+        limpiarResaltado();
+
+        const par = buscarAsientosContiguos(sala);
+
+        if (par === null) {
+          mensajeEl.className = "min-h-14 rounded-xl border border-slate-300 bg-slate-100 p-4 text-sm text-slate-700";
+          mensajeEl.textContent = "No existen pares contiguos disponibles en este momento.";
+          renderizarSala();
+          return;
+        }
+
+        const filaHumana = par[0];
+        const columna1Humana = par[1];
+        const columna2Humana = par[3];
+
+        // Guardamos posiciones resaltadas como pares [filaIndice, columnaIndice].
+        asientosResaltados.push([filaHumana - 1, columna1Humana - 1]);
+        asientosResaltados.push([filaHumana - 1, columna2Humana - 1]);
+
+        mensajeEl.className =
+          "min-h-14 rounded-xl border border-amber-300 bg-amber-100 p-4 text-sm text-amber-900";
+        mensajeEl.textContent =
+          "Primer par contiguo libre encontrado en fila " +
+          filaHumana +
+          ", columnas " +
+          columna1Humana +
+          " y " +
+          columna2Humana +
+          ".";
+
+        renderizarSala();
+      });
+
+      actualizarPanel();
+      renderizarSala();
+    </script>
   </body>
 </html>
